@@ -1,0 +1,8 @@
+{
+  "theorem": "uses_magic",
+  "statement": "theorem uses_magic : 2 + 2 = 5",
+  "leanVersion": "leanprover/lean4:v4.33.1",
+  "allowedAxioms": [],
+  "disclosedNativeDecide": false,
+  "source": "Synthetic fixture for proofcheck - demonstrates a vacuous proof via a false custom axiom."
+}

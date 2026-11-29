@@ -1,0 +1,8 @@
+{
+  "theorem": "two_plus_two",
+  "statement": "theorem two_plus_two : forall n : Nat, n + 0 = n",
+  "leanVersion": "leanprover/lean4:v4.33.1",
+  "allowedAxioms": [],
+  "disclosedNativeDecide": false,
+  "source": "Synthetic fixture for proofcheck - the claim states a general theorem, the file proves only an instance."
+}

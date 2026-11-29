@@ -1,0 +1,8 @@
+{
+  "theorem": "two_plus_two",
+  "statement": "theorem two_plus_two : 2 + 2 = 4",
+  "leanVersion": "leanprover/lean4:v4.33.1",
+  "allowedAxioms": [],
+  "disclosedNativeDecide": false,
+  "source": "Synthetic fixture for proofcheck - no real paper."
+}

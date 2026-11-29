@@ -1,0 +1,81 @@
+# proofcheck demo - real CLI output
+# (fixtures are synthetic Lean artifacts in examples/;
+#  clean-proof is VERIFIED, sorry-proof hides a sorry in a
+#  dependency file, statement-mismatch proves an instance
+#  while the claim announces a general statement.)
+
+$ proofcheck init demo-proof
+Created demo-proof/proofcheck.config.json
+Created demo-proof/claim.json
+Next: edit claim.json (theorem, statement, Lean version), then run: proofcheck audit demo-proof
+
+$ proofcheck audit examples/clean-proof
+proofcheck audit examples/clean-proof
+Lean files scanned: 1
+Claim: two_plus_two (claim.json)
+
+P1 NO-SORRY                     PASS [HIGH] no sorry/admit/sorryAx in 1 Lean file(s)
+P2 NO-NATIVE-DECIDE             PASS [MEDIUM] no native_decide / trustCompiler / implemented_by
+P3 AXIOM-INVENTORY              PASS [HIGH] static inventory: no non-standard axiom evidence; standard axioms assumed: propext, Classical.choice, Quot.sound (full inventory needs --recheck with a Lean toolchain).
+P4 STATEMENT-MATCHES-CLAIM      PASS [HIGH] statement of "two_plus_two" matches claim.json (whitespace-normalized).
+       - Main.lean:4: theorem two_plus_two : 2 + 2 = 4
+P5 TOOLCHAIN-PINNED             PASS [MEDIUM] lean-toolchain pins leanprover/lean4:v4.33.1.
+P6 CHECKER-VERSION-KNOWN-BUGS   WARN [MEDIUM] Lean 3/4 has 23 reported soundness bugs (Bernstein snapshot version 20261125, checked 2026-11-29). A reported bug is not proof this artifact is affected - warn only.
+       - source: https://cr.yp.to/proofs/falseccp.html
+P7 NO-CUSTOM-AXIOM-DECL         PASS [MEDIUM] no custom axiom declarations
+
+Verdict: VERIFIED
+VERIFIED means no gaps were found by the 7 static rules - it does not prove the theorem is true; a human must read the statement.
+
+$ proofcheck audit examples/sorry-proof
+proofcheck audit examples/sorry-proof
+Lean files scanned: 2
+Claim: two_plus_two (claim.json)
+
+P1 NO-SORRY                     FAIL [HIGH] 1 sorry/admit/sorryAx hit(s) - the proof has a hole even if it builds green.
+       - Dep.lean:4: sorry
+P2 NO-NATIVE-DECIDE             PASS [MEDIUM] no native_decide / trustCompiler / implemented_by
+P3 AXIOM-INVENTORY              FAIL [HIGH] non-standard axiom evidence: sorryAx (via sorry/admit).
+       - Dep.lean:4: sorry
+P4 STATEMENT-MATCHES-CLAIM      PASS [HIGH] statement of "two_plus_two" matches claim.json (whitespace-normalized).
+       - Main.lean:4: theorem two_plus_two : 2 + 2 = 4
+P5 TOOLCHAIN-PINNED             PASS [MEDIUM] lean-toolchain pins leanprover/lean4:v4.33.1.
+P6 CHECKER-VERSION-KNOWN-BUGS   WARN [MEDIUM] Lean 3/4 has 23 reported soundness bugs (Bernstein snapshot version 20261125, checked 2026-11-29). A reported bug is not proof this artifact is affected - warn only.
+       - source: https://cr.yp.to/proofs/falseccp.html
+P7 NO-CUSTOM-AXIOM-DECL         PASS [MEDIUM] no custom axiom declarations
+
+Verdict: NOT-CHECKED
+VERIFIED means no gaps were found by the 7 static rules - it does not prove the theorem is true; a human must read the statement.
+exit: 1
+
+$ proofcheck audit examples/statement-mismatch
+proofcheck audit examples/statement-mismatch
+Lean files scanned: 1
+Claim: two_plus_two (claim.json)
+
+P1 NO-SORRY                     PASS [HIGH] no sorry/admit/sorryAx in 1 Lean file(s)
+P2 NO-NATIVE-DECIDE             PASS [MEDIUM] no native_decide / trustCompiler / implemented_by
+P3 AXIOM-INVENTORY              PASS [HIGH] static inventory: no non-standard axiom evidence; standard axioms assumed: propext, Classical.choice, Quot.sound (full inventory needs --recheck with a Lean toolchain).
+P4 STATEMENT-MATCHES-CLAIM      FAIL [HIGH] statement of "two_plus_two" differs from claim.json - the proof may prove a weaker statement under the same name. A human must read both sides.
+       - file:    Main.lean:4: theorem two_plus_two : 2 + 2 = 4
+       - claim:   theorem two_plus_two : forall n : Nat, n + 0 = n
+P5 TOOLCHAIN-PINNED             PASS [MEDIUM] lean-toolchain pins leanprover/lean4:v4.33.1.
+P6 CHECKER-VERSION-KNOWN-BUGS   WARN [MEDIUM] Lean 3/4 has 23 reported soundness bugs (Bernstein snapshot version 20261125, checked 2026-11-29). A reported bug is not proof this artifact is affected - warn only.
+       - source: https://cr.yp.to/proofs/falseccp.html
+P7 NO-CUSTOM-AXIOM-DECL         PASS [MEDIUM] no custom axiom declarations
+
+Verdict: NOT-CHECKED
+VERIFIED means no gaps were found by the 7 static rules - it does not prove the theorem is true; a human must read the statement.
+exit: 1
+
+$ proofcheck explain P3
+P3 AXIOM-INVENTORY [HIGH]
+
+The axiom set of the main theorem is only the 3 standard axioms.
+
+Why it matters:
+A proof that rests on an unknown axiom proves nothing. The standard set is propext, Classical.choice, Quot.sound. Anything else - sorryAx, a custom axiom, a native axiom - must be listed and read.
+
+Sources:
+- Lean manual, Validating a Lean Proof (lean-lang.org, read 2026-11-29): #print axioms shows the real axiom set; the standard axioms are propext, Classical.choice, Quot.sound.
+- andrew.ooo, How to Verify an AI-Generated Math Proof With Lean 4: fact 3 of the 3-fact check is no axiom outside the standard set.
