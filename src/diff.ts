@@ -33,12 +33,20 @@ export function diffReports(
   const baseSorry = countSorry(baseline);
   const curSorry = countSorry(current);
   if (curSorry > baseSorry) {
-    out.push({
-      rule: "P1",
-      from: `${baseSorry} sorry hit(s)`,
-      to: `${curSorry} sorry hit(s)`,
-      detail: "new sorry/admit/sorryAx hits since the baseline",
-    });
+    const existing = out.find((r) => r.rule === "P1");
+    if (existing) {
+      // A new sorry is both a PASS -> FAIL regression and a sorry-count
+      // growth: fold the count into the one P1 line instead of printing
+      // the same rule twice.
+      existing.detail += ` - new sorry/admit/sorryAx hits since the baseline (${baseSorry} -> ${curSorry}).`;
+    } else {
+      out.push({
+        rule: "P1",
+        from: `${baseSorry} sorry hit(s)`,
+        to: `${curSorry} sorry hit(s)`,
+        detail: "new sorry/admit/sorryAx hits since the baseline",
+      });
+    }
   }
   return out;
 }

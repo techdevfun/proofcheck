@@ -371,6 +371,36 @@ test("diffReports flags PASS->FAIL and sorry growth, ignores P6", () => {
   assert.deepEqual(diffReports(clean, clean), []);
 });
 
+test("diffReports prints one P1 line when a new sorry is both a regression and count growth", () => {
+  const clean = runAudit(FIX("clean-proof"));
+  const sorry = runAudit(FIX("sorry-proof"));
+  const regs = diffReports(clean, sorry);
+  const p1 = regs.filter((r) => r.rule === "P1");
+  assert.equal(p1.length, 1);
+  assert.equal(p1[0].from, "PASS");
+  assert.equal(p1[0].to, "FAIL");
+  assert.match(p1[0].detail, /new sorry.*\(0 -> 1\)/);
+  assert.deepEqual(
+    regs.map((r) => r.rule),
+    ["P1", "P3"],
+  );
+});
+
+test("diffReports keeps one P1 count line when P1 already failed at baseline", () => {
+  const sorry = runAudit(FIX("sorry-proof"));
+  const base = JSON.parse(JSON.stringify(sorry));
+  const p1 = base.rules.find((r) => r.id === "P1");
+  p1.detail = p1.detail.replace(
+    "1 sorry/admit/sorryAx hit(s)",
+    "0 sorry/admit/sorryAx hit(s)",
+  );
+  const regs = diffReports(base, sorry);
+  const p1Regs = regs.filter((r) => r.rule === "P1");
+  assert.equal(p1Regs.length, 1);
+  assert.equal(p1Regs[0].from, "0 sorry hit(s)");
+  assert.equal(p1Regs[0].to, "1 sorry hit(s)");
+});
+
 test("ruleExplainText for P4 cites the human contract", () => {
   const text = ruleExplainText("P4");
   assert.ok(text);
