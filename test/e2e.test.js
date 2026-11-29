@@ -146,9 +146,16 @@ test("unknown command exits 2", () => {
 });
 
 test("audit --recheck skips cleanly with no Lean toolchain", () => {
-  const r = run(["audit", "--recheck", FIX("clean-proof")], {
-    env: { ...process.env, PATH: "/usr/bin:/bin" },
-  });
+  // Spawn node by absolute path: the test restricts PATH for the child
+  // (so no lean/lake is found), and on CI runners node is not in /usr/bin.
+  const r = spawnSync(
+    process.execPath,
+    [CLI, "audit", "--recheck", FIX("clean-proof")],
+    {
+      encoding: "utf8",
+      env: { ...process.env, PATH: "/usr/bin:/bin" },
+    },
+  );
   assert.equal(r.status, 0);
   assert.match(r.stdout, /recheck skipped: no Lean toolchain/);
 });
@@ -181,9 +188,14 @@ test("audit --recheck uses a stub lean/lake toolchain when present", () => {
     );
     writeFileSync(join(art, "lean-toolchain"), "leanprover/lean4:v4.33.1\n");
     writeFileSync(join(art, "lakefile.lean"), "package stub_proof where\n");
-    const r = run(["audit", "--recheck", "--json", art], {
-      env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
-    });
+    const r = spawnSync(
+      process.execPath,
+      [CLI, "audit", "--recheck", "--json", art],
+      {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
+      },
+    );
     assert.equal(r.status, 0);
     const report = JSON.parse(r.stdout);
     assert.equal(report.recheck.available, true);
